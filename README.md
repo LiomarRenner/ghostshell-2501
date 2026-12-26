@@ -1,5 +1,7 @@
 # ghostshell-2501
 
+[![checks](https://github.com/LiomarRenner/ghostshell-2501/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/LiomarRenner/ghostshell-2501/actions/workflows/checks.yml)
+
 Dotfiles and setup for a React Native / Expo development laptop on **CachyOS (Arch) with KDE Plasma 6 on Wayland**: a fast fish + Ghostty terminal, a privacy-hardened editor and browser, a ready-to-use Android toolchain, and small maintenance timers. Everything uses the **Catppuccin Mocha** palette.
 
 Two layers: the user configuration is managed with [chezmoi](https://www.chezmoi.io/) (`home/`); the system layer (packages, files in `/etc`, firewall, services) is applied by `bootstrap.sh` (`system/`). [`docs/inventory.md`](docs/inventory.md) lists every package and setting with its version.
@@ -185,6 +187,10 @@ Your local files (`~/.gitconfig`, `local.fish`, `config.local.ghostty`) are not 
 ## Contributing
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Security
+
+See [`SECURITY.md`](SECURITY.md) to report a vulnerability privately.
 
 ## License
 
