@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# pre-commit: block secrets, personal data and shell mistakes before they enter history.
+# Enable once per clone: git config core.hooksPath .githooks
+set -euo pipefail
+root=$(git rev-parse --show-toplevel)
+fail=0
+
+# 1. Secrets, private IPs, MAC addresses (rules in .gitleaks.toml)
+if command -v gitleaks >/dev/null; then
+  gitleaks git --pre-commit --staged --redact --no-banner --config "$root/.gitleaks.toml" "$root" || fail=1
+else
+  echo "pre-commit: gitleaks not installed; secret scan skipped" >&2
+fi
+
+# 2. Personal patterns kept outside the repository (one fixed string per line)
+patterns="${XDG_CONFIG_HOME:-$HOME/.config}/ghostshell/forbidden-patterns"
+if [[ -s "$patterns" ]]; then
+  if grep -qiFf "$patterns" < <(git diff --cached -U0 --no-color | grep '^+' | grep -v '^+++'); then
+    echo "pre-commit: staged changes contain a personal pattern from $patterns" >&2
+    fail=1
+  fi
+fi
+
+# 2b. Commit identity: a personal e-mail must not be recorded as author or committer
+if [[ -s "$patterns" ]]; then
+  for ident in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
+    email=$(git var "$ident" | sed -E 's/.*<([^>]*)>.*/\1/')
+    [[ "$email" == *@users.noreply.github.com ]] && continue
+    if grep -qiFf "$patterns" <<<"$email"; then
+      echo "pre-commit: $ident uses a personal e-mail; set a noreply one: git config user.email <id>+<login>@users.noreply.github.com" >&2
+      fail=1
+    fi
+  done
+fi
+
+# 3. Shell scripts: shellcheck on staged files with a bash/sh shebang
+if command -v shellcheck >/dev/null; then
+  while IFS= read -r -d '' f; do
+    grep -qE '^#!.*\b(ba)?sh\b' < <(head -n1 "$f") && { shellcheck "$f" || fail=1; }
+  done < <(git diff --cached --name-only --diff-filter=ACM -z)
+else
+  echo "pre-commit: shellcheck not installed; shell lint skipped (CI still runs it)" >&2
+fi
+
+exit "$fail"

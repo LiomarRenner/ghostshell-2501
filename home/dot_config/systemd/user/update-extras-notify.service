@@ -1,0 +1,7 @@
+[Unit]
+Description=Weekly check for updates outside pacman (notify only)
+After=graphical-session.target network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/update-extras-notify

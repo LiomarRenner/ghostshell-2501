@@ -1,0 +1,33 @@
+{
+  "created": "2026-12-25T03:00:00Z",
+  "updated": "2026-12-25T03:00:00Z",
+  "name": "05-android-cli-repositories",
+  "description": "Android CLI: only Google's download repositories",
+  "enabled": true,
+  "precedence": true,
+  "nolog": false,
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "type": "list",
+    "operand": "list",
+    "sensitive": false,
+    "data": "",
+    "list": [
+      {
+        "type": "simple",
+        "operand": "process.path",
+        "sensitive": false,
+        "data": "@HOME@/.android/bin/android-cli",
+        "list": null
+      },
+      {
+        "type": "regexp",
+        "operand": "dest.host",
+        "sensitive": false,
+        "data": "^(dl|dl-ssl)\\.google\\.com$|(^|\\.)gvt1\\.com$",
+        "list": null
+      }
+    ]
+  }
+}

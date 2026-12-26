@@ -1,0 +1,5 @@
+# Profile "rn-dev": packages from the official repositories, installed with pacman.
+# One package per line; '#' starts a comment. Profiles are described in the README.
+android-udev
+jdk17-openjdk
+mise

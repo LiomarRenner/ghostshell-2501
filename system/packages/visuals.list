@@ -1,0 +1,5 @@
+# Profile "visuals": packages from the official repositories, installed with pacman.
+# One package per line; '#' starts a comment. Profiles are described in the README.
+cachyos-nord-kde-theme-git
+kvantum
+papirus-icon-theme

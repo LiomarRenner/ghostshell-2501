@@ -1,0 +1,6 @@
+# Files written by earlier versions of this setup; apply removes them, dry-run lists them.
+/etc/udev/rules.d/99-ghostshell-energia.rules
+/etc/opensnitchd/rules/05-android-cli-repositorio.json
+/etc/opensnitchd/rules/05-python-sites-conhecidos.json
+/etc/opensnitchd/rules/90-android-cli-resto.json
+/etc/opensnitchd/rules/90-python-resto.json

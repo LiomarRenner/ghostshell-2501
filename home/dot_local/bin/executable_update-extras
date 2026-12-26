@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# update-extras: updates what lives outside pacman/paru on ghostshell.
+#   update-extras          → interactive mode: shows each item and asks "update? (y/n)"
+#   update-extras --check  → check only; prints the list and "TOTAL=N" on the last line
+# Items: Android SDK, Maestro, MacTahoe themes (KDE and GTK), VS Code extensions.
+set -euo pipefail
+
+UA="update-extras/1.0"
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk
+export ANDROID_HOME="$HOME/Android/Sdk"
+export MAESTRO_CLI_NO_ANALYTICS=1
+ANDROID_CLI="$ANDROID_HOME/cmdline-tools/latest/bin/android"
+THEMES="$HOME/.cache/themes"
+
+MODE=interactive
+[[ "${1:-}" == "--check" ]] && MODE=check
+
+NAMES=(); CURRENT=(); LATEST=(); ACTIONS=()
+add(){ NAMES+=("$1"); CURRENT+=("$2"); LATEST+=("$3"); ACTIONS+=("$4"); }
+
+# --- Android SDK -------------------------------------------------------------
+check_android(){
+  [[ -x "$ANDROID_CLI" ]] || return 0
+  local out; out=$("$ANDROID_CLI" sdk list 2>&1 || true)
+  # installed packages with a newer version ("->"); skips the hand-installed cmdline-tools ("unknown")
+  while read -r pkg current _ latest _; do
+    add "Android SDK: $pkg" "$current" "$latest" "android_pkg:$pkg"
+  done < <(printf '%s\n' "$out" | sed -n '/Installed packages/,/^$/p' | grep -- '->' | grep -v 'unknown' | awk '{print $1, $2, "->", $4, "x"}')
+  if grep -q 'new version of Android CLI' <<<"$out"; then
+    local v; v=$(printf '%s\n' "$out" | grep -o 'available ([^)]*)' | tr -d '()' | awk '{print $2}')
+    add "Android CLI (cmdline-tools)" "installed" "${v:-new}" "android_cli"
+  fi
+}
+
+# --- Maestro -----------------------------------------------------------------
+check_maestro(){
+  [[ -x "$HOME/.maestro/bin/maestro" ]] || return 0
+  local current latest
+  current=$("$HOME/.maestro/bin/maestro" --version 2>/dev/null | tail -1 | tr -d '[:space:]')
+  latest=$(curl -fsS -A "$UA" https://api.github.com/repos/mobile-dev-inc/maestro/releases/latest 2>/dev/null \
+    | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["tag_name"].removeprefix("cli-"))' 2>/dev/null || true)
+  [[ -n "$latest" && "$latest" != "$current" ]] && add "Maestro CLI" "$current" "$latest" "maestro:$latest"
+  return 0
+}
+
+# --- MacTahoe themes (git repositories) --------------------------------------
+check_theme(){ # dir label action
+  local r="$1"; [[ -d "$r/.git" ]] || return 0
+  git -C "$r" fetch -q --depth 1 origin 2>/dev/null || return 0
+  local local_ remote
+  local_=$(git -C "$r" rev-parse --short HEAD)
+  remote=$(git -C "$r" rev-parse --short FETCH_HEAD)
+  [[ "$local_" != "$remote" ]] && add "$2" "$local_" "$remote" "$3"
+  return 0
+}
+
+# --- VS Code extensions (Open VSX) -------------------------------------------
+check_vscode(){
+  command -v code >/dev/null || return 0
+  local line id current latest
+  while read -r line; do
+    id=${line%@*}; current=${line#*@}
+    latest=$(curl -fsS -A "$UA" "https://open-vsx.org/api/${id%%.*}/${id#*.}" 2>/dev/null \
+      | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("version",""))' 2>/dev/null || true)
+    [[ -n "$latest" && "$latest" != "$current" ]] && add "VS Code: $id" "$current" "$latest" "vscode:$id"
+  done < <(code --list-extensions --show-versions 2>/dev/null)
+  return 0
+}
+
+# --- Actions -----------------------------------------------------------------
+run_action(){
+  local action="$1"
+  case "$action" in
+    android_pkg:*) "$ANDROID_CLI" sdk update "${action#android_pkg:}" ;;
+    android_cli)   "$ANDROID_CLI" update ;;
+    maestro:*)
+      local v="${action#maestro:}" tmp; tmp=$(mktemp -d)
+      curl -fL -A "$UA" -o "$tmp/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$v/maestro.zip"
+      unzip -tq "$tmp/maestro.zip"
+      rm -rf "$HOME/.maestro.old"; [[ -d "$HOME/.maestro" ]] && mv "$HOME/.maestro" "$HOME/.maestro.old"
+      unzip -q "$tmp/maestro.zip" -d "$tmp/x" && mv "$tmp/x/maestro" "$HOME/.maestro"
+      rm -rf "$tmp" "$HOME/.maestro.old"
+      "$HOME/.maestro/bin/maestro" --version ;;
+    theme_kde)
+      git -C "$THEMES/MacTahoe-kde" pull -q --ff-only 2>/dev/null || git -C "$THEMES/MacTahoe-kde" reset -q --hard FETCH_HEAD
+      (cd "$THEMES/MacTahoe-kde" && bash ./install.sh -c dark) ;;
+    theme_gtk)
+      git -C "$THEMES/MacTahoe-gtk-theme" pull -q --ff-only 2>/dev/null || git -C "$THEMES/MacTahoe-gtk-theme" reset -q --hard FETCH_HEAD
+      (cd "$THEMES/MacTahoe-gtk-theme" && TERM=xterm-256color bash ./install.sh -c dark)
+      rm -f "$HOME/.local/bin/gnome-theme-switcher" "$HOME/.local/share/applications/org.gnome.GTK4ThemeSwitcher.desktop" ;;
+    vscode:*) code --install-extension "${action#vscode:}" --force ;;
+  esac
+}
+
+# --- Main --------------------------------------------------------------------
+[[ "$MODE" == interactive ]] && echo "Checking for updates outside pacman..."
+check_android
+check_maestro
+check_theme "$THEMES/MacTahoe-kde" "MacTahoe theme (KDE)" theme_kde
+check_theme "$THEMES/MacTahoe-gtk-theme" "MacTahoe theme (GTK)" theme_gtk
+check_vscode
+
+N=${#NAMES[@]}
+if [[ "$MODE" == check ]]; then
+  for i in "${!NAMES[@]}"; do echo "• ${NAMES[$i]}: ${CURRENT[$i]} → ${LATEST[$i]}"; done
+  echo "TOTAL=$N"
+  exit 0
+fi
+
+if (( N == 0 )); then echo "Everything is up to date."; exit 0; fi
+echo "$N update(s) available:"
+for i in "${!NAMES[@]}"; do
+  printf '\n• %s: %s → %s\n' "${NAMES[$i]}" "${CURRENT[$i]}" "${LATEST[$i]}"
+  read -r -p "  update? (y/n) " r
+  if [[ "$r" =~ ^[yY]$ ]]; then run_action "${ACTIONS[$i]}" && echo "  ✓ updated" || echo "  ✗ failed"; else echo "  skipped"; fi
+done
+echo; read -r -p "Done. Press Enter to close..." _ || true

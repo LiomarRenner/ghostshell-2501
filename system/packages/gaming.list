@@ -1,0 +1,5 @@
+# Profile "gaming": packages from the official repositories, installed with pacman.
+# One package per line; '#' starts a comment. Profiles are described in the README.
+heroic-games-launcher
+proton-cachyos-slr
+steam

@@ -1,0 +1,6 @@
+[Desktop Entry]
+# Hidden from the menu by the setup (redundant or developer/diagnostic tool): OpenJDK Java 17 Console
+Type=Application
+Name=OpenJDK Java 17 Console
+Exec=/usr/lib/jvm/java-17-openjdk/bin/jconsole
+NoDisplay=true

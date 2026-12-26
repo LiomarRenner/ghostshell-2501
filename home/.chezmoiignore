@@ -1,0 +1,4 @@
+# Personal override files: never managed, never added by mistake
+.gitconfig
+.config/fish/local.fish
+.config/ghostty/config.local.ghostty

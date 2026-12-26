@@ -1,0 +1,18 @@
+{
+  "created": "2026-12-25T03:00:00Z",
+  "updated": "2026-12-25T03:00:00Z",
+  "name": "30-brave",
+  "description": "Browser",
+  "enabled": true,
+  "precedence": false,
+  "nolog": false,
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "type": "simple",
+    "operand": "process.path",
+    "sensitive": false,
+    "data": "/opt/brave-bin/brave",
+    "list": []
+  }
+}

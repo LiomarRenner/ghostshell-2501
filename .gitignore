@@ -1,0 +1,7 @@
+# Never version secrets or temporary files
+*.key
+*.pem
+id_*
+.env*
+.obsidian/
+*.swp

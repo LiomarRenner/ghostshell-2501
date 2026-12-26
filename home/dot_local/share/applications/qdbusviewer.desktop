@@ -1,0 +1,6 @@
+[Desktop Entry]
+# Hidden from the menu by the setup (redundant or developer/diagnostic tool): Qt D-Bus Viewer
+Type=Application
+Name=Qt D-Bus Viewer
+Exec=qdbusviewer6
+NoDisplay=true

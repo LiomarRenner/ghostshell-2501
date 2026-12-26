@@ -1,0 +1,33 @@
+{
+  "created": "2026-12-25T03:00:00Z",
+  "updated": "2026-12-25T03:00:00Z",
+  "name": "05-python-known-sites",
+  "description": "Python: only GitHub and Open VSX (maintenance scripts)",
+  "enabled": true,
+  "precedence": true,
+  "nolog": false,
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "type": "list",
+    "operand": "list",
+    "sensitive": false,
+    "data": "",
+    "list": [
+      {
+        "type": "regexp",
+        "operand": "process.path",
+        "sensitive": false,
+        "data": "^/usr/bin/python3(\\.[0-9]+)?$",
+        "list": []
+      },
+      {
+        "type": "regexp",
+        "operand": "dest.host",
+        "sensitive": false,
+        "data": "^(api\\.github\\.com|github\\.com|objects\\.githubusercontent\\.com|release-assets\\.githubusercontent\\.com|codeload\\.github\\.com|open-vsx\\.org)$",
+        "list": null
+      }
+    ]
+  }
+}

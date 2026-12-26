@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekly Downloads check (Sunday 10:05)
+
+[Timer]
+OnCalendar=Sun *-*-* 10:05
+Persistent=true
+
+[Install]
+WantedBy=timers.target

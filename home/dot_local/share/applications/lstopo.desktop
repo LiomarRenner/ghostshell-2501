@@ -1,0 +1,6 @@
+[Desktop Entry]
+# Hidden from the menu by the setup (redundant or developer/diagnostic tool): Hardware Locality lstopo
+Type=Application
+Name=Hardware Locality lstopo
+Exec=lstopo
+NoDisplay=true

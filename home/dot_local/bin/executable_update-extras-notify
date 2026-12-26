@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Weekly check: only notifies; never updates on its own.
+set -uo pipefail
+out=$("$HOME/.local/bin/update-extras" --check 2>/dev/null) || exit 0
+n=$(printf '%s\n' "$out" | sed -n 's/^TOTAL=//p')
+[[ -z "$n" || "$n" -eq 0 ]] && exit 0
+list=$(printf '%s\n' "$out" | grep '^•' | head -6)
+action=$(notify-send -a "Extra updates" -i system-software-update -w \
+  -A update="Update now" \
+  "Updates outside pacman: $n" "$list")
+[[ "$action" == "update" ]] && setsid -f ghostty --title="Update extras" -e "$HOME/.local/bin/update-extras" >/dev/null 2>&1
+exit 0
