@@ -46,16 +46,23 @@ mkdir -p "$VAULT/$EXTERNAL"
 
 # Who opened it: --from, else the Claude Code session name, else "manual".
 if [[ -z $from && -n ${CLAUDE_CODE_SESSION_ID:-} ]]; then
-	from=$(jq -rs --arg id "$CLAUDE_CODE_SESSION_ID" \
-		'[.[] | select(.sessionId == $id and (.name // "") != "")] | sort_by(.updatedAt) | last | .name // empty' \
-		"$HOME"/.claude/sessions/*.json 2>/dev/null || true)
+	# One file at a time, so a file being written does not hide the others.
+	from=$(for f in "$HOME"/.claude/sessions/*.json; do
+		jq -r --arg id "$CLAUDE_CODE_SESSION_ID" \
+			'select(.sessionId == $id and (.name // "") != "") | "\(.updatedAt // 0) \(.name)"' "$f" 2>/dev/null
+	done | sort -n | tail -n1 | cut -d' ' -f2-)
 fi
 # Plain text only: the name goes inside a Markdown line.
 from=$(printf '%s' "$from" | tr -d '\n\r*[]|`')
 from=${from:-manual}
 
-# Old or dangling external links go away.
-find "$VAULT/$EXTERNAL" -maxdepth 1 -type l \( -xtype l -o -mtime +"$KEEP_DAYS" \) -delete 2>/dev/null || true
+# Dangling external links go away, and so do links older than KEEP_DAYS
+# unless an unticked inbox line still points to them.
+find "$VAULT/$EXTERNAL" -maxdepth 1 -type l -xtype l -delete 2>/dev/null || true
+while IFS= read -r -d '' old; do
+	grep -qF -- "[[$EXTERNAL/${old##*/}|" < <(grep -F -- "- [ ] " "$VAULT/$INBOX" 2>/dev/null) ||
+		rm -f -- "$old"
+done < <(find "$VAULT/$EXTERNAL" -maxdepth 1 -type l -mtime +"$KEEP_DAYS" -print0)
 
 # Prints the file's path relative to the vault, following the vault's own
 # symlinked folders; empty when the file is outside the vault.
@@ -88,7 +95,7 @@ already_open() {
 
 for arg in "$@"; do
 	file=$(realpath -m "$arg")
-	case ${file,,} in *.md | *.markdown) ;; *)
+	case ${file,,} in *.md) ;; *)
 		echo "open-note: not a Markdown file: $arg" >&2
 		continue
 		;;
@@ -108,7 +115,13 @@ for arg in "$@"; do
 		name=${file#"$HOME"/}
 		name=${name//\//__}
 		rel="$EXTERNAL/$name"
-		if [[ ! -L $VAULT/$rel ]]; then
+		# Another path flattened to the same name: add a hash of this one.
+		if [[ -L $VAULT/$rel && $(readlink "$VAULT/$rel") != "$file" ]]; then
+			rel="$EXTERNAL/${name%.md}-$(printf '%s' "$file" | sha256sum | cut -c1-8).md"
+		fi
+		if [[ -L $VAULT/$rel ]]; then
+			touch -h "$VAULT/$rel"
+		else
 			[[ -e $VAULT/$rel ]] && die "$VAULT/$rel exists and is not a link"
 			ln -s "$file" "$VAULT/$rel"
 			sleep 1 # lets a running Obsidian index the new link before opening it
