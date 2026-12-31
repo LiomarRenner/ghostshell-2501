@@ -1,0 +1,33 @@
+{
+  "created": "2026-12-31T03:00:00Z",
+  "updated": "2026-12-31T03:00:00Z",
+  "name": "30-obsidian",
+  "description": "Obsidian: no network (updates come through pacman, notes stay local)",
+  "enabled": true,
+  "precedence": true,
+  "nolog": false,
+  "action": "deny",
+  "duration": "always",
+  "operator": {
+    "type": "list",
+    "operand": "list",
+    "sensitive": false,
+    "data": "",
+    "list": [
+      {
+        "type": "regexp",
+        "operand": "process.path",
+        "sensitive": false,
+        "data": "^/usr/lib/electron[0-9]+/electron$",
+        "list": []
+      },
+      {
+        "type": "regexp",
+        "operand": "process.command",
+        "sensitive": false,
+        "data": "(/usr/lib/obsidian/app\\.asar|--user-data-dir=\\S*/\\.config/obsidian)( |$)",
+        "list": []
+      }
+    ]
+  }
+}

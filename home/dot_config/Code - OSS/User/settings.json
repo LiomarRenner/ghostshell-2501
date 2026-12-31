@@ -10,18 +10,8 @@
   "terminal.integrated.fontSize": 14,
   "window.titleBarStyle": "custom",
 
-  // Markdown: opens straight in preview mode (to edit: "Open in editor" button or Ctrl+Shift+V)
-  "workbench.editorAssociations": { "*.md": "vscode.markdown.preview.editor" },
-  "markdown.preview.fontFamily": "Inter, sans-serif",
-  "markdown.preview.fontSize": 16,
-  "markdown.preview.lineHeight": 1.6,
-
-  // Markdown Preview Enhanced (on trial): dark, no external resources downloaded
-  "markdown-preview-enhanced.previewTheme": "one-dark.css",
-  "markdown-preview-enhanced.codeBlockTheme": "one-dark.css",
-  "markdown-preview-enhanced.previewColorScheme": "selectedPreviewTheme",
-  "markdown-preview-enhanced.enableScriptExecution": false,
-  "markdown-preview-enhanced.liveUpdate": true,
+  // One window: files opened from the command line go to the window already open
+  "window.openFilesInNewWindow": "off",
 
   // Privacy: telemetry and data collection off
   "telemetry.telemetryLevel": "off",
@@ -50,6 +40,5 @@
   "update.mode": "none",
   "update.showReleaseNotes": false,
   "workbench.startupEditor": "none",
-  "markdown-preview-enhanced.enablePreviewZenMode": false,
   "claudeCode.newLook": true
 }

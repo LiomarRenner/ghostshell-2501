@@ -1,0 +1,40 @@
+#!/bin/bash
+# Opens files in the VS Code window already open (adds --reuse-window).
+# Existing Markdown files go to Obsidian through open-note, so the VS Code
+# workspace window is never replaced by a document. Flags that act on the
+# files themselves (--wait, --diff, --merge, --goto) keep VS Code for all.
+# Folders, workspaces and explicit window flags pass through unchanged.
+notes=() rest=()
+for a in "$@"; do
+	case $a in
+	-w | --wait | -d | --diff | -m | --merge | -g | --goto) notes=() rest=("$@") && break ;;
+	-*) rest+=("$a") ;;
+	*.md | *.MD) [ -f "$a" ] && notes+=("$a") || rest+=("$a") ;;
+	*) rest+=("$a") ;;
+	esac
+done
+if [ ${#notes[@]} -gt 0 ]; then
+	if command -v open-note >/dev/null && skipped=$(open-note "${notes[@]}"); then
+		# Files open-note could not take (printed one per line) stay here.
+		[ -n "$skipped" ] && mapfile -t extra <<<"$skipped" && rest+=("${extra[@]}")
+		# Only flags left (e.g. "code -r note.md"): nothing else to open.
+		has_target=0
+		for a in "${rest[@]}"; do case $a in -*) ;; *) has_target=1 ;; esac done
+		[ $has_target -eq 0 ] && exit 0
+	else
+		# No vault or no Obsidian: VS Code still opens the notes.
+		rest+=("${notes[@]}")
+	fi
+fi
+set -- "${rest[@]}"
+
+for a in "$@"; do
+	case $a in
+	-n | --new-window | -r | --reuse-window | -a | --add) exec /usr/bin/code "$@" ;;
+	-*) continue ;;
+	*.code-workspace) exec /usr/bin/code "$@" ;;
+	esac
+	[ -d "$a" ] && exec /usr/bin/code "$@"
+done
+[ $# -eq 0 ] && exec /usr/bin/code
+exec /usr/bin/code --reuse-window "$@"

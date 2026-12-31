@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Open note (Obsidian)
+Comment=Open Markdown files in Obsidian and list them in the vault inbox
+Exec=open-note %F
+Icon=obsidian
+MimeType=text/markdown;text/x-markdown;
+NoDisplay=true
+Terminal=false

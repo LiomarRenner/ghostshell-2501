@@ -2,3 +2,4 @@
 .gitconfig
 .config/fish/local.fish
 .config/ghostty/config.local.ghostty
+.config/open-note.conf

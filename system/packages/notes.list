@@ -1,0 +1,3 @@
+# Profile "notes": Obsidian as the Markdown reader (used by open-note), installed with pacman.
+# One package per line; '#' starts a comment. Profiles are described in the README.
+obsidian

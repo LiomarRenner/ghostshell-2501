@@ -15,7 +15,8 @@ Two layers: the user configuration is managed with [chezmoi](https://www.chezmoi
 | Terminal | Ghostty with Catppuccin Mocha and JetBrainsMono Nerd Font 13 | `~/.config/ghostty/config.ghostty` |
 | Shell | fish with a single-line starship prompt (folder, git, Node, Java, command duration), zoxide (`z`, `zi`), fzf and bat themed to match | `~/.config/fish/conf.d/`, `~/.config/starship.toml`, `~/.config/bat/config` |
 | Git | delta as the pager (line numbers, Catppuccin), `zdiff3` conflicts, `main` as the default branch; lazygit themed to match | `~/.config/git/config`, `~/.config/lazygit/config.yml` |
-| Editor | VS Code (open-source `code` build): Catppuccin theme and icons, telemetry, experiments, Microsoft AI and cloud features off, no auto-updates, workspace trust on, Markdown opens in preview | `~/.config/Code - OSS/User/settings.json` |
+| Editor | VS Code (open-source `code` build): Catppuccin theme and icons, telemetry, experiments, Microsoft AI and cloud features off, no auto-updates, workspace trust on; Markdown goes to Obsidian | `~/.config/Code - OSS/User/settings.json` |
+| Notes | Obsidian reads every `.md` and has no network; `open-note` opens each file in a new tab (no duplicates) and lists it in the vault inbox, and the `code` wrapper hands `.md` over to it so the VS Code window keeps its workspace; vault settings (theme, link rewriting) are set in Obsidian itself | `~/.local/bin/{open-note,code}`, `~/.config/open-note.conf` |
 | Browser | Brave on native Wayland with hardware video decoding; set as the browser for Expo / React Native DevTools | `~/.config/brave-flags.conf`, `conf.d/brave.fish` |
 | JavaScript | mise with Node LTS and pnpm as global defaults | `~/.config/mise/config.toml` |
 | Android | `JAVA_HOME` (OpenJDK 17), `ANDROID_HOME` (`~/Android/Sdk`) and SDK tools on `PATH`, in fish and in the whole graphical session | `conf.d/android.fish`, `~/.config/environment.d/10-dev.conf` |
@@ -33,7 +34,7 @@ Two layers: the user configuration is managed with [chezmoi](https://www.chezmoi
 |---|---|---|
 | Packages | Grouped in profiles: `base` (always) plus the ones you choose in `PROFILES`. Official repositories through pacman (`--needed`, never upgraded here); AUR through paru as your user, showing each PKGBUILD for review | `system/packages/<profile>.list`, `<profile>.aur.list` |
 | Firewall | ufw active, deny incoming, allow outgoing; LocalSend (53317 tcp/udp) only from `LAN_SUBNET`, if set | — |
-| App firewall | 25 OpenSnitch rules for the dev toolchain, system services, browser and games; Android CLI and Python limited to known hosts; default action from `OPENSNITCH_DEFAULT_ACTION` (`allow` while learning) | `/etc/opensnitchd/rules/` |
+| App firewall | 26 OpenSnitch rules for the dev toolchain, system services, browser and games; Android CLI and Python limited to known hosts; Obsidian without network; default action from `OPENSNITCH_DEFAULT_ACTION` (`allow` while learning) | `/etc/opensnitchd/rules/` |
 | AppArmor | Added to the kernel LSM list on the Limine command line when missing | `/etc/limine-entry-tool.d/50-ghostshell-apparmor.conf` |
 | Network | No ICMP redirects; LLMNR and mDNS off in systemd-resolved | `/etc/sysctl.d/99-ghostshell.conf`, `/etc/systemd/resolved.conf.d/ghostshell.conf` |
 | Power | `performance` profile on AC, `balanced` on battery | `/etc/udev/rules.d/99-ghostshell-power.rules` |
@@ -63,6 +64,7 @@ OPENSNITCH_DEFAULT_ACTION=deny
 | `gpu-amd` | Vulkan drivers for AMD Radeon (64 and 32 bit); skip on other GPUs |
 | `visuals` | Kvantum, MacTahoe/WhiteSur/Papirus icons and themes, CachyOS Nord |
 | `apps` | GNOME Calculator, mpv, Spectacle, Filen, LocalSend, Orca IDE |
+| `notes` | Obsidian, the Markdown reader behind `open-note` (no network: OpenSnitch rule) |
 | `vpn` | Mullvad VPN (daemon enabled, not connected; connect when wanted) |
 | `security-tools` | nmap |
 

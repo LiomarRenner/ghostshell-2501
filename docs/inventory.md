@@ -59,7 +59,7 @@
 | Item | Version | What it does | Source |
 |---|---|---|---|
 | ufw | 0.36.2 | Firewall: blocks incoming · only exception: LocalSend (53317 tcp/udp), only from `LAN_SUBNET` (personal value in `~/.config/ghostshell/bootstrap.conf`, for example `192.0.2.0/24`); without it, no incoming rule | extra |
-| opensnitch | 1.7.2 | Per-app outbound firewall · learning phase: default action `allow` (`OPENSNITCH_DEFAULT_ACTION`) · 25 rules in `/etc/opensnitchd/rules/` (from `system/files/`, `@HOME@` filled in at install): 21 allow rules for the essentials, Android CLI and Python limited to their known hosts (Google repositories; GitHub and Open VSX), every other destination denied for both · UI in autostart: prompts for 20 s, allows on timeout, the created rule lasts "always" (`~/.config/opensnitch/settings.conf`) | extra |
+| opensnitch | 1.7.2 | Per-app outbound firewall · learning phase: default action `allow` (`OPENSNITCH_DEFAULT_ACTION`) · 26 rules in `/etc/opensnitchd/rules/` (from `system/files/`, `@HOME@` filled in at install): 21 allow rules for the essentials, Android CLI and Python limited to their known hosts (Google repositories; GitHub and Open VSX), every other destination denied for both, Obsidian denied entirely · UI in autostart: prompts for 20 s, allows on timeout, the created rule lasts "always" (`~/.config/opensnitch/settings.conf`) | extra |
 | nmap | 7.993 | Network scanner (defensive use on the home network) | extra |
 | mullvad-vpn · mullvad-vpn-daemon | 2026.6 | VPN installed and disconnected · no auto-connect · lockdown mode off · local network allowed (LocalSend, emulator) · `mullvad-daemon` enabled at boot, `mullvad-early-boot-blocking` off | extra |
 | apparmor | 5.0.2 | Kernel mandatory access control (active after reboot; profiles only for risky apps) · `lsm=...,apparmor,...` on the Limine command line (`bootstrap.sh` adds `/etc/limine-entry-tool.d/50-ghostshell-apparmor.conf` when it is missing) · `apparmor.service` enabled | extra |
@@ -144,7 +144,8 @@
 | Claude Code | 2.1.339 | Coding agent · commit and PR attribution off (`"attribution": {"commit": "", "pr": ""}` in `~/.claude/settings.json`) | — |
 | stably-orca-bin (Orca IDE) | 1.4.295 | Agent IDE | aur |
 | code (open-source VS Code) | 1.138.0 | Editor · no telemetry, Microsoft AI and cloud off, workspace trust · `~/.config/Code - OSS/User/settings.json` | extra |
-| Markdown reader | — | VS Code is the default app for `.md` and opens in preview mode (Inter 16) · Markdown Preview Enhanced 0.8.44 on trial (One Dark, scripts off) | config |
+| obsidian | 1.16.2 | Markdown reader and notes vault (profile `notes`) · vault settings, not managed by chezmoi: Catppuccin Mocha theme, Inter, reading view by default · automatic link updates, in-app updates, Sync, Publish and community plugins off · no network (OpenSnitch rule `30-obsidian`) | extra |
+| `open-note` | — | Opens `.md` files in Obsidian, one new tab each, and appends each to the vault inbox (time, opener, link; oldest first); files outside the vault are linked into an external folder · the `code` command sends `.md` here so the VS Code window keeps its workspace · needs `jq` and an existing vault · default app for `.md` through `open-note.desktop` (set by hand: `xdg-mime default open-note.desktop text/markdown`) · existing `.md` only; `--wait`, `--diff`, `--merge`, `--goto`, new files and a failed open stay in VS Code · `~/.local/bin/open-note` and the `~/.local/bin/code` wrapper, settings in `~/.config/open-note.conf` | config |
 | kate | 26.12.0 | Text editor | extra |
 
 **VS Code extensions** (openvsx):
@@ -157,7 +158,6 @@
 | redhat.vscode-yaml | 2.0.0 | YAML support (dependency; telemetry off) |
 | catppuccin.catppuccin-vsc | 3.19.0 | Catppuccin Mocha theme |
 | catppuccin.catppuccin-vsc-icons | 1.26.0 | Catppuccin icons |
-| shd101wyy.markdown-preview-enhanced | 0.8.44 | Markdown preview (on trial) |
 | anthropic.claude-code | 2.1.353 | Claude Code inside the editor (`claudeCode.newLook` on) |
 
 ## 6. Browser
@@ -230,7 +230,7 @@
 
 | Item | Version | What it does | Source |
 |---|---|---|---|
-| chezmoi | 2.75.0 | Versioned configuration: source in `home/` of this repository (`.chezmoiroot`), 37 files · minimum version 2.74.2 (`home/.chezmoiversion`) · personal override files ignored (`home/.chezmoiignore`) | extra |
+| chezmoi | 2.75.0 | Versioned configuration: source in `home/` of this repository (`.chezmoiroot`), 40 files · minimum version 2.74.2 (`home/.chezmoiversion`) · personal override files ignored (`home/.chezmoiignore`) | extra |
 | `update-extras` | — | Updates what lives outside pacman (Android SDK, Maestro, MacTahoe KDE and GTK themes, VS Code extensions), item by item with confirmation · `--check` only lists · `~/.local/bin/update-extras` | config |
 | `update-extras-notify.timer` | — | Weekly check, Sunday 10:00 (random delay up to 15 min), notify only; the "Update now" button opens Ghostty · `~/.config/systemd/user/` | config |
 | `bootstrap.sh` | — | System layer: installs the missing packages of the active profiles (`system/packages/<profile>.list` with pacman `--needed`, `<profile>.aur.list` with paru as the user and PKGBUILD review; `base` always, others from `PROFILES`; this machine: all), installs `system/files/` into `/etc` (only what differs, atomic writes, one backup of any file it replaces in `/var/lib/ghostshell/backup/`, manifest with sha256 in `/var/lib/ghostshell/manifest`), removes files from earlier versions (`system/migrations.list`), sets the OpenSnitch default action, ufw defaults and LAN rule, enables services (`system/settings.conf`) · `--dry-run`, `--verify` (also `verify.sh`), `--revert` · root only through one pkexec prompt | config |
