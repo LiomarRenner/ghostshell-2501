@@ -25,8 +25,8 @@
         "type": "regexp",
         "operand": "process.command",
         "sensitive": false,
-        "data": "(/usr/lib/obsidian/|/\\.config/obsidian)",
-        "list": null
+        "data": "(/usr/lib/obsidian/app\\.asar|--user-data-dir=\\S*/\\.config/obsidian)( |$)",
+        "list": []
       }
     ]
   }

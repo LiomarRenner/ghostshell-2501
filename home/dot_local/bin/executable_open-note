@@ -30,16 +30,28 @@ fi
 	exit 2
 }
 
+die() {
+	echo "open-note: $*" >&2
+	exit 1
+}
+command -v jq >/dev/null || die "jq is required"
+command -v obsidian >/dev/null || die "obsidian is not installed"
 VAULT=$(realpath -m "$VAULT")
+[[ -d $VAULT/.obsidian ]] || die "no Obsidian vault at $VAULT (set VAULT in $conf)"
+[[ $EXTERNAL =~ ^[A-Za-z0-9_-]+$ ]] || die "EXTERNAL must be a plain folder name"
+[[ $INBOX =~ ^[A-Za-z0-9_-]+\.md$ ]] || die "INBOX must be a note name like inbox.md"
+[[ $KEEP_DAYS =~ ^[0-9]+$ ]] || die "KEEP_DAYS must be a number"
 vault_name=$(basename "$VAULT")
 mkdir -p "$VAULT/$EXTERNAL"
 
 # Who opened it: --from, else the Claude Code session name, else "manual".
-if [[ -z $from && -n ${CLAUDE_CODE_SESSION_ID:-} ]] && command -v jq >/dev/null; then
+if [[ -z $from && -n ${CLAUDE_CODE_SESSION_ID:-} ]]; then
 	from=$(jq -rs --arg id "$CLAUDE_CODE_SESSION_ID" \
 		'[.[] | select(.sessionId == $id and (.name // "") != "")] | sort_by(.updatedAt) | last | .name // empty' \
 		"$HOME"/.claude/sessions/*.json 2>/dev/null || true)
 fi
+# Plain text only: the name goes inside a Markdown line.
+from=$(printf '%s' "$from" | tr -d '\n\r*[]|`')
 from=${from:-manual}
 
 # Old or dangling external links go away.
@@ -76,17 +88,31 @@ already_open() {
 
 for arg in "$@"; do
 	file=$(realpath -m "$arg")
+	case ${file,,} in *.md | *.markdown) ;; *)
+		echo "open-note: not a Markdown file: $arg" >&2
+		continue
+		;;
+	esac
 	[[ -f $file ]] || {
 		echo "open-note: not a file: $arg" >&2
 		continue
 	}
+	# Characters that break a wikilink or a Markdown line are refused.
+	[[ $file != *[$'\n\r|#^[]']* ]] || {
+		echo "open-note: unsupported characters in the path: $arg" >&2
+		continue
+	}
+	[[ $file != "$VAULT/$INBOX" ]] || continue
 	rel=$(vault_path "$file")
 	if [[ -z $rel ]]; then
 		name=${file#"$HOME"/}
 		name=${name//\//__}
-		ln -sfn "$file" "$VAULT/$EXTERNAL/$name"
 		rel="$EXTERNAL/$name"
-		sleep 1 # lets a running Obsidian index the new link before opening it
+		if [[ ! -L $VAULT/$rel ]]; then
+			[[ -e $VAULT/$rel ]] && die "$VAULT/$rel exists and is not a link"
+			ln -s "$file" "$VAULT/$rel"
+			sleep 1 # lets a running Obsidian index the new link before opening it
+		fi
 	fi
 
 	# Inbox: one line per file still waiting; a ticked line counts as read.

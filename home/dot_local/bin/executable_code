@@ -1,0 +1,32 @@
+#!/bin/bash
+# Opens files in the VS Code window already open (adds --reuse-window).
+# Markdown files go to Obsidian through open-note, so the VS Code workspace
+# window is never replaced by a document.
+# Folders, workspaces and explicit window flags pass through unchanged.
+notes=() rest=()
+for a in "$@"; do
+	case ${a,,} in
+	-*) rest+=("$a") ;;
+	*.md | *.markdown) [ -d "$a" ] && rest+=("$a") || notes+=("$a") ;;
+	*) rest+=("$a") ;;
+	esac
+done
+if [ ${#notes[@]} -gt 0 ]; then
+	open-note "${notes[@]}"
+	# Only flags left (e.g. "code -r note.md"): nothing else to open.
+	has_target=0
+	for a in "${rest[@]}"; do case $a in -*) ;; *) has_target=1 ;; esac done
+	[ $has_target -eq 0 ] && exit 0
+fi
+set -- "${rest[@]}"
+
+for a in "$@"; do
+	case $a in
+	-n | --new-window | -r | --reuse-window | -a | --add) exec /usr/bin/code "$@" ;;
+	-*) continue ;;
+	*.code-workspace) exec /usr/bin/code "$@" ;;
+	esac
+	[ -d "$a" ] && exec /usr/bin/code "$@"
+done
+[ $# -eq 0 ] && exec /usr/bin/code
+exec /usr/bin/code --reuse-window "$@"

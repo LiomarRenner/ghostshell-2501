@@ -144,8 +144,8 @@
 | Claude Code | 2.1.339 | Coding agent · commit and PR attribution off (`"attribution": {"commit": "", "pr": ""}` in `~/.claude/settings.json`) | — |
 | stably-orca-bin (Orca IDE) | 1.4.295 | Agent IDE | aur |
 | code (open-source VS Code) | 1.138.0 | Editor · no telemetry, Microsoft AI and cloud off, workspace trust · `~/.config/Code - OSS/User/settings.json` | extra |
-| obsidian | 1.16.2 | Markdown reader and notes vault (default app for `.md` through `open-note`) · Catppuccin Mocha theme, Inter, reading view by default · automatic link updates, in-app updates, Sync, Publish and community plugins off · no network (OpenSnitch rule `30-obsidian`) | extra |
-| `open-note` | — | Opens `.md` files in Obsidian, one new tab each, and appends each to the vault inbox (time, opener, link; oldest first); files outside the vault are linked into an external folder · the `code` command sends `.md` here so the VS Code window keeps its workspace · `~/.local/bin/open-note`, settings in `~/.config/open-note.conf` | config |
+| obsidian | 1.16.2 | Markdown reader and notes vault (default app for `.md` through `open-note`) · vault settings, not managed by chezmoi: Catppuccin Mocha theme, Inter, reading view by default · automatic link updates, in-app updates, Sync, Publish and community plugins off · no network (OpenSnitch rule `30-obsidian`) | extra |
+| `open-note` | — | Opens `.md` files in Obsidian, one new tab each, and appends each to the vault inbox (time, opener, link; oldest first); files outside the vault are linked into an external folder · the `code` command sends `.md` here so the VS Code window keeps its workspace · needs `jq` and an existing vault · `~/.local/bin/open-note` and the `~/.local/bin/code` wrapper, settings in `~/.config/open-note.conf` | config |
 | kate | 26.12.0 | Text editor | extra |
 
 **VS Code extensions** (openvsx):
@@ -230,7 +230,7 @@
 
 | Item | Version | What it does | Source |
 |---|---|---|---|
-| chezmoi | 2.75.0 | Versioned configuration: source in `home/` of this repository (`.chezmoiroot`), 38 files · minimum version 2.74.2 (`home/.chezmoiversion`) · personal override files ignored (`home/.chezmoiignore`) | extra |
+| chezmoi | 2.75.0 | Versioned configuration: source in `home/` of this repository (`.chezmoiroot`), 39 files · minimum version 2.74.2 (`home/.chezmoiversion`) · personal override files ignored (`home/.chezmoiignore`) | extra |
 | `update-extras` | — | Updates what lives outside pacman (Android SDK, Maestro, MacTahoe KDE and GTK themes, VS Code extensions), item by item with confirmation · `--check` only lists · `~/.local/bin/update-extras` | config |
 | `update-extras-notify.timer` | — | Weekly check, Sunday 10:00 (random delay up to 15 min), notify only; the "Update now" button opens Ghostty · `~/.config/systemd/user/` | config |
 | `bootstrap.sh` | — | System layer: installs the missing packages of the active profiles (`system/packages/<profile>.list` with pacman `--needed`, `<profile>.aur.list` with paru as the user and PKGBUILD review; `base` always, others from `PROFILES`; this machine: all), installs `system/files/` into `/etc` (only what differs, atomic writes, one backup of any file it replaces in `/var/lib/ghostshell/backup/`, manifest with sha256 in `/var/lib/ghostshell/manifest`), removes files from earlier versions (`system/migrations.list`), sets the OpenSnitch default action, ufw defaults and LAN rule, enables services (`system/settings.conf`) · `--dry-run`, `--verify` (also `verify.sh`), `--revert` · root only through one pkexec prompt | config |
