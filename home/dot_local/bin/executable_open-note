@@ -4,6 +4,8 @@
 # review stay listed in the order they arrived.
 #
 # Usage: open-note [--from NAME] FILE.md...
+# Files it cannot open are reported on stderr and their paths printed on
+# stdout, one per line, so a caller can open them elsewhere.
 #
 # Settings (optional) in ${XDG_CONFIG_HOME:-~/.config}/open-note.conf:
 #   VAULT=/path/to/vault      default: ~/Notes
@@ -49,8 +51,8 @@ if [[ -z $from && -n ${CLAUDE_CODE_SESSION_ID:-} ]]; then
 	# One file at a time, so a file being written does not hide the others.
 	from=$(for f in "$HOME"/.claude/sessions/*.json; do
 		jq -r --arg id "$CLAUDE_CODE_SESSION_ID" \
-			'select(.sessionId == $id and (.name // "") != "") | "\(.updatedAt // 0) \(.name)"' "$f" 2>/dev/null
-	done | sort -n | tail -n1 | cut -d' ' -f2-)
+			'select(.sessionId == $id and (.name // "") != "") | "\(.updatedAt // 0) \(.name)"' "$f" 2>/dev/null || true
+	done | sort -n | tail -n1 | cut -d' ' -f2-) || true
 fi
 # Plain text only: the name goes inside a Markdown line.
 from=$(printf '%s' "$from" | tr -d '\n\r*[]|`')
@@ -84,6 +86,11 @@ vault_path() {
 	done
 }
 
+skip() {
+	echo "open-note: $1: $2" >&2
+	printf '%s\n' "$2"
+}
+
 urlencode() { jq -rn --arg s "$1" '$s | @uri'; }
 
 # True when a tab already shows the file (Obsidian saves its tabs in
@@ -96,20 +103,19 @@ already_open() {
 for arg in "$@"; do
 	file=$(realpath -m "$arg")
 	case ${file,,} in *.md) ;; *)
-		echo "open-note: not a Markdown file: $arg" >&2
+		skip "not a Markdown file" "$arg"
 		continue
 		;;
 	esac
 	[[ -f $file ]] || {
-		echo "open-note: not a file: $arg" >&2
+		skip "not a file" "$arg"
 		continue
 	}
 	# Characters that break a wikilink or a Markdown line are refused.
 	[[ $file != *[$'\n\r|#^[]']* ]] || {
-		echo "open-note: unsupported characters in the path: $arg" >&2
+		skip "unsupported characters in the path" "$arg"
 		continue
 	}
-	[[ $file != "$VAULT/$INBOX" ]] || continue
 	rel=$(vault_path "$file")
 	if [[ -z $rel ]]; then
 		name=${file#"$HOME"/}
@@ -130,7 +136,7 @@ for arg in "$@"; do
 
 	# Inbox: one line per file still waiting; a ticked line counts as read.
 	link="[[${rel}|${rel%.md}]]"
-	(
+	[[ $rel == "$INBOX" ]] || (
 		flock 9
 		[[ -s $VAULT/$INBOX ]] || printf '# Inbox\n\nFiles opened for review, oldest first. Tick a line once it is read.\n\n' >"$VAULT/$INBOX"
 		grep -qF -- "$link" < <(grep -F -- "- [ ] " "$VAULT/$INBOX") ||
