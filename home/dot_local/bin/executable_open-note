@@ -1,0 +1,105 @@
+#!/bin/bash
+# Opens Markdown files in Obsidian, one new tab per file, and records each
+# open in the vault's inbox (time, who opened it, link) so files left for
+# review stay listed in the order they arrived.
+#
+# Usage: open-note [--from NAME] FILE.md...
+#
+# Settings (optional) in ${XDG_CONFIG_HOME:-~/.config}/open-note.conf:
+#   VAULT=/path/to/vault      default: ~/Notes
+#   INBOX=inbox.md            note inside the vault that lists the opens
+#   EXTERNAL=_external        folder for links to files outside the vault
+#   KEEP_DAYS=30              external links older than this are removed
+set -euo pipefail
+
+VAULT="$HOME/Notes"
+INBOX="inbox.md"
+EXTERNAL="_external"
+KEEP_DAYS=30
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/open-note.conf"
+# shellcheck source=/dev/null
+[[ -f $conf ]] && . "$conf"
+
+from=""
+if [[ ${1:-} == --from ]]; then
+	from=${2:?--from needs a name}
+	shift 2
+fi
+[[ $# -gt 0 ]] || {
+	echo "usage: open-note [--from NAME] FILE.md..." >&2
+	exit 2
+}
+
+VAULT=$(realpath -m "$VAULT")
+vault_name=$(basename "$VAULT")
+mkdir -p "$VAULT/$EXTERNAL"
+
+# Who opened it: --from, else the Claude Code session name, else "manual".
+if [[ -z $from && -n ${CLAUDE_CODE_SESSION_ID:-} ]] && command -v jq >/dev/null; then
+	from=$(jq -rs --arg id "$CLAUDE_CODE_SESSION_ID" \
+		'[.[] | select(.sessionId == $id and (.name // "") != "")] | sort_by(.updatedAt) | last | .name // empty' \
+		"$HOME"/.claude/sessions/*.json 2>/dev/null || true)
+fi
+from=${from:-manual}
+
+# Old or dangling external links go away.
+find "$VAULT/$EXTERNAL" -maxdepth 1 -type l \( -xtype l -o -mtime +"$KEEP_DAYS" \) -delete 2>/dev/null || true
+
+# Prints the file's path relative to the vault, following the vault's own
+# symlinked folders; empty when the file is outside the vault.
+vault_path() {
+	local file=$1 link target
+	case $file in "$VAULT"/*)
+		echo "${file#"$VAULT"/}"
+		return
+		;;
+	esac
+	for link in "$VAULT"/*; do
+		[[ -L $link ]] || continue
+		target=$(realpath -m "$link")
+		case $file in "$target"/*)
+			echo "$(basename "$link")/${file#"$target"/}"
+			return
+			;;
+		esac
+	done
+}
+
+urlencode() { jq -rn --arg s "$1" '$s | @uri'; }
+
+# True when a tab already shows the file (Obsidian saves its tabs in
+# .obsidian/workspace.json), so a second open does not duplicate the tab.
+already_open() {
+	jq -e --arg f "$1" 'any(.. | objects | select(.type == "markdown"); .state.file == $f)' \
+		"$VAULT/.obsidian/workspace.json" >/dev/null 2>&1
+}
+
+for arg in "$@"; do
+	file=$(realpath -m "$arg")
+	[[ -f $file ]] || {
+		echo "open-note: not a file: $arg" >&2
+		continue
+	}
+	rel=$(vault_path "$file")
+	if [[ -z $rel ]]; then
+		name=${file#"$HOME"/}
+		name=${name//\//__}
+		ln -sfn "$file" "$VAULT/$EXTERNAL/$name"
+		rel="$EXTERNAL/$name"
+		sleep 1 # lets a running Obsidian index the new link before opening it
+	fi
+
+	# Inbox: one line per file still waiting; a ticked line counts as read.
+	link="[[${rel}|${rel%.md}]]"
+	(
+		flock 9
+		[[ -s $VAULT/$INBOX ]] || printf '# Inbox\n\nFiles opened for review, oldest first. Tick a line once it is read.\n\n' >"$VAULT/$INBOX"
+		grep -qF -- "$link" < <(grep -F -- "- [ ] " "$VAULT/$INBOX") ||
+			printf -- '- [ ] %s · **%s** · %s\n' "$(date '+%d/%m %H:%M')" "$from" "$link" >>"$VAULT/$INBOX"
+	) 9>"$VAULT/.inbox.lock"
+
+	uri="obsidian://open?vault=$(urlencode "$vault_name")"
+	# Already in a tab: only bring Obsidian forward.
+	already_open "$rel" || uri+="&file=$(urlencode "$rel")&paneType=tab"
+	setsid -f obsidian "$uri" >/dev/null 2>&1 </dev/null
+done
