@@ -12,12 +12,14 @@
 #   INBOX=inbox.md            note inside the vault that lists the opens
 #   EXTERNAL=_external        folder for links to files outside the vault
 #   KEEP_DAYS=30              external links older than this are removed
+#   OPENER_CMD=               command whose first output line names the opener
 set -euo pipefail
 
 VAULT="$HOME/Notes"
 INBOX="inbox.md"
 EXTERNAL="_external"
 KEEP_DAYS=30
+OPENER_CMD=""
 conf="${XDG_CONFIG_HOME:-$HOME/.config}/open-note.conf"
 # shellcheck source=/dev/null
 [[ -f $conf ]] && . "$conf"
@@ -46,13 +48,9 @@ VAULT=$(realpath -m "$VAULT")
 vault_name=$(basename "$VAULT")
 mkdir -p "$VAULT/$EXTERNAL"
 
-# Who opened it: --from, else the Claude Code session name, else "manual".
-if [[ -z $from && -n ${CLAUDE_CODE_SESSION_ID:-} ]]; then
-	# One file at a time, so a file being written does not hide the others.
-	from=$(for f in "$HOME"/.claude/sessions/*.json; do
-		jq -r --arg id "$CLAUDE_CODE_SESSION_ID" \
-			'select(.sessionId == $id and (.name // "") != "") | "\(.updatedAt // 0) \(.name)"' "$f" 2>/dev/null || true
-	done | sort -n | tail -n1 | cut -d' ' -f2-) || true
+# Who opened it: --from, else the output of OPENER_CMD, else "manual".
+if [[ -z $from && -n $OPENER_CMD ]]; then
+	from=$(bash -c "$OPENER_CMD" 2>/dev/null | head -n1) || from=""
 fi
 # Plain text only: the name goes inside a Markdown line.
 from=$(printf '%s' "$from" | tr -d '\n\r*[]|`')
