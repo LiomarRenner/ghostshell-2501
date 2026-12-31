@@ -64,6 +64,7 @@ OPENSNITCH_DEFAULT_ACTION=deny
 | `gpu-amd` | Vulkan drivers for AMD Radeon (64 and 32 bit); skip on other GPUs |
 | `visuals` | Kvantum, MacTahoe/WhiteSur/Papirus icons and themes, CachyOS Nord |
 | `apps` | GNOME Calculator, mpv, Spectacle, Filen, LocalSend, Orca IDE |
+| `notes` | Obsidian, the Markdown reader behind `open-note` (no network: OpenSnitch rule) |
 | `vpn` | Mullvad VPN (daemon enabled, not connected; connect when wanted) |
 | `security-tools` | nmap |
 
